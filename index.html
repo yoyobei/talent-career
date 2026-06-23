@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>天赋探索 · 职业匹配框架 | 基于六大流派的自评工具</title>
+    <meta name="description" content="融合 Paul Graham、Cal Newport、Scott Adams、Ikigai、Gallup、Naval Ravikant 六大流派的自我认知与职业匹配评估工具">
+    <style>
+        :root {
+            --bg: #0a0a0e;
+            --surface: #15151c;
+            --surface2: #1e1e28;
+            --surface3: #2a2a36;
+            --border: #2e2e3a;
+            --text: #f0f0f5;
+            --text2: #9a9aa8;
+            --text3: #7a7a8a;
+            --accent: #b794f6;
+            --accent2: #7c3aed;
+            --accent-glow: rgba(183,148,246,0.15);
+            --teal: #5eead4;
+            --teal2: #14b8a6;
+            --amber: #fcd34d;
+            --rose: #fb7185;
+            --emerald: #6ee7b7;
+            --radius: 16px;
+            --radius-sm: 10px;
+            --transition: 0.3s cubic-bezier(0.4,0,0.2,1);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        html { scroll-behavior:smooth; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        h1,h2,h3,h4 { line-height:1.3; font-weight:700; }
+        button,input,textarea,select { font-family:inherit; font-size:inherit; outline:none; }
+        .btn { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+        .option-card { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+
+        .progress-container { position:fixed; top:0; left:0; right:0; z-index:100; background:var(--bg); border-bottom:1px solid var(--border); transition: opacity 0.5s; }
+        .progress-bar { max-width:900px; margin:0 auto; padding:12px 20px; display:flex; align-items:center; gap:16px; }
+        .progress-title { font-size:14px; font-weight:600; white-space:nowrap; }
+        .progress-track { flex:1; height:4px; background:var(--surface3); border-radius:2px; overflow:hidden; }
+        .progress-fill { height:100%; background:linear-gradient(90deg,var(--accent),var(--teal)); border-radius:2px; transition: width 0.5s ease; width:0%; }
+        .progress-count { font-size:13px; color:var(--text2); white-space:nowrap; }
+        .hidden { display:none !important; }
+
+        .step { display:none; animation: fadeIn 0.5s ease; }
+        .step.active { display:block; }
+        @keyframes fadeIn { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+
+        .step-container { max-width:780px; margin:0 auto; padding:120px 24px 80px; }
+
+        /* Welcome */
+        .welcome { max-width:780px; margin:0 auto; padding:120px 24px 80px; text-align:center; }
+        .welcome h1 { font-size:clamp(28px,5vw,42px); margin-bottom:16px; line-height:1.2; }
+        .welcome h1 .accent-text { background:linear-gradient(135deg,var(--accent),var(--teal)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+        .welcome p { font-size:16px; color:var(--text2); max-width:580px; margin:0 auto 36px; }
+        .framework-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; margin-bottom:36px; }
+        .framework-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:18px; text-align:left; transition:var(--transition); }
+        .framework-card:hover { border-color:var(--accent); background:var(--surface2); transform:translateY(-2px); }
+        .framework-card .icon { font-size:28px; margin-bottom:8px; }
+        .framework-card h3 { font-size:14px; margin-bottom:6px; color:var(--accent); }
+        .framework-card p { font-size:12px; color:var(--text3); margin:0; line-height:1.5; }
+        .disclaimer { font-size:12px; color:var(--text3); max-width:560px; margin:0 auto; line-height:1.6; }
+
+        /* Form Elements */
+        .form-label { font-size:18px; font-weight:700; margin-bottom:8px; }
+        .form-subtitle { font-size:14px; color:var(--text2); margin-bottom:24px; }
+        .form-textarea { width:100%; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px 16px; color:var(--text); font-size:15px; resize:vertical; min-height:80px; transition:var(--transition); }
+        .form-textarea:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+        .form-textarea::placeholder { color:var(--text3); }
+        .form-input { width:100%; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 16px; color:var(--text); font-size:15px; transition:var(--transition); }
+        .form-input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+        .form-select { width:100%; background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 16px; color:var(--text); font-size:15px; cursor:pointer; appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239a9aa8' d='M6 9L1 4h10z'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 16px center; }
+
+        .form-group { margin-bottom:24px; }
+        .form-group:last-child { margin-bottom:0; }
+        .option-grid { display:grid; gap:12px; }
+        .option-grid.cols-2 { grid-template-columns:repeat(2,1fr); }
+        @media (max-width:600px){ .option-grid.cols-2 { grid-template-columns:1fr; } }
+        .option-card { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:16px 20px; cursor:pointer; transition:var(--transition); display:flex; align-items:center; gap:12px; text-align:left; color:var(--text); touch-action:manipulation; }
+        .option-card:hover { border-color:var(--accent); background:var(--surface2); }
+        .option-card.selected { border-color:var(--accent); background:var(--surface2); box-shadow:0 0 0 3px var(--accent-glow); }
+        .option-card .check { width:20px; height:20px; border-radius:50%; border:2px solid var(--text3); flex-shrink:0; display:flex; align-items:center; justify-content:center; transition:var(--transition); }
+        .option-card.selected .check { border-color:var(--accent); background:var(--accent); }
+        .option-card.selected .check::after { content:''; width:8px; height:8px; border-radius:50%; background:var(--bg); }
+        .option-card .text { font-size:14px; }
+
+        .slider-container { display:flex; align-items:center; gap:16px; margin-top:8px; }
+        .slider { flex:1; -webkit-appearance:none; appearance:none; height:6px; background:var(--surface3); border-radius:3px; outline:none; cursor:pointer; }
+        .slider::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:22px; height:22px; border-radius:50%; background:var(--accent); cursor:pointer; border:3px solid var(--bg); box-shadow:0 0 0 1px var(--accent); transition:var(--transition); }
+        .slider::-webkit-slider-thumb:hover { transform:scale(1.15); }
+        .slider::-moz-range-thumb { width:22px; height:22px; border-radius:50%; background:var(--accent); cursor:pointer; border:3px solid var(--bg); box-shadow:0 0 0 1px var(--accent); }
+        .slider-value { min-width:48px; text-align:center; font-size:22px; font-weight:700; color:var(--accent); }
+
+        .tag-input-container { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-sm); padding:12px 16px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; min-height:52px; transition:var(--transition); }
+        .tag-input-container:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-glow); }
+        .tag { background:var(--surface2); border:1px solid var(--accent); color:var(--accent); border-radius:8px; padding:5px 12px; font-size:13px; display:flex; align-items:center; gap:6px; }
+        .tag .remove { cursor:pointer; opacity:0.6; font-size:16px; line-height:1; }
+        .tag .remove:hover { opacity:1; }
+        .tag-input { background:transparent; border:none; color:var(--text); font-size:14px; flex:1; min-width:120px; }
+
+        .btn { display:inline-flex; align-items:center; gap:8px; padding:12px 28px; font-size:15px; font-weight:600; border:none; border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition); touch-action:manipulation; }
+        .btn-primary { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; }
+        .btn-primary:hover { transform:translateY(-1px); box-shadow:0 8px 24px var(--accent-glow); }
+        .btn-secondary { background:var(--surface2); color:var(--text); border:1px solid var(--border); }
+        .btn-secondary:hover { border-color:var(--accent); }
+
+        .nav-buttons { display:flex; gap:12px; margin-top:40px; }
+
+        /* Report */
+        .report-container { max-width:900px; margin:0 auto; padding:60px 24px 80px; }
+        .report-section { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); padding:32px; margin-bottom:20px; animation: fadeIn 0.6s ease; }
+        .report-section h2 { font-size:20px; margin-bottom:20px; display:flex; align-items:center; gap:8px; }
+        .summary-box { background:linear-gradient(135deg,var(--surface2),var(--surface3)); border-left:4px solid var(--accent); border-radius:var(--radius-sm); padding:24px; font-size:16px; line-height:1.8; }
+
+        .score-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-top:20px; }
+        .score-card { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-sm); padding:20px; text-align:center; }
+        .score-card .score { font-size:36px; font-weight:800; line-height:1; margin-bottom:4px; }
+        .score-card .max { font-size:14px; color:var(--text3); font-weight:400; }
+        .score-card .label { font-size:13px; color:var(--text2); margin-top:8px; }
+
+        .epoch-canvas-wrap { display:flex; justify-content:center; padding:16px 0; }
+        canvas { max-width:100%; }
+
+        .ikigai-container { position:relative; width:320px; height:320px; margin:20px auto; }
+        .ikigai-circle { position:absolute; width:190px; height:190px; border-radius:50%; display:flex; align-items:flex-start; justify-content:center; padding-top:22px; font-size:13px; font-weight:600; text-align:center; transition:var(--transition); z-index:1; }
+        .ikigai-love { top:0; left:65px; background:rgba(183,148,246,0.15); border:2px solid var(--accent); color:var(--accent); }
+        .ikigai-good { top:65px; right:0; background:rgba(94,234,212,0.15); border:2px solid var(--teal); color:var(--teal); }
+        .ikigai-need { bottom:0; right:65px; background:rgba(252,211,77,0.15); border:2px solid var(--amber); color:var(--amber); }
+        .ikigai-paid { bottom:65px; left:0; background:rgba(110,231,183,0.15); border:2px solid var(--emerald); color:var(--emerald); }
+        .ikigai-center { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:50px; height:50px; border-radius:50%; background:rgba(255,255,255,0.08); border:2px dashed var(--text2); display:flex; align-items:center; justify-content:center; font-size:10px; color:var(--text2); z-index:5; }
+        .ikigai-dims { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:20px; }
+        .ikigai-dim { background:var(--surface2); border-radius:8px; padding:10px 14px; display:flex; align-items:center; gap:8px; font-size:13px; }
+        .ikigai-dim .dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+        .ikigai-dim .score { margin-left:auto; font-weight:700; }
+
+        .insight-list { list-style:none; }
+        .insight-item { display:flex; gap:16px; padding:16px 0; border-bottom:1px solid var(--border); }
+        .insight-item:last-child { border-bottom:none; }
+        .insight-item .lens-icon { width:44px; height:44px; border-radius:12px; background:var(--surface2); display:flex; align-items:center; justify-content:center; font-size:22px; flex-shrink:0; }
+        .insight-item .lens-name { font-size:13px; color:var(--accent); font-weight:600; margin-bottom:4px; }
+        .insight-item .lens-text { font-size:14px; line-height:1.7; color:var(--text); }
+
+        .talent-tags { display:flex; flex-wrap:wrap; gap:10px; margin:12px 0; }
+        .talent-tag { background:var(--surface2); border:1px solid var(--accent); color:var(--accent); border-radius:10px; padding:8px 16px; font-size:14px; font-weight:600; }
+
+        .action-list { list-style:none; }
+        .action-item { display:flex; gap:16px; padding:16px 0; border-bottom:1px solid var(--border); }
+        .action-item:last-child { border-bottom:none; }
+        .action-item .phase { width:80px; flex-shrink:0; font-size:12px; font-weight:700; color:var(--teal); text-transform:uppercase; padding-top:2px; }
+        .action-item .action-text { font-size:14px; line-height:1.7; }
+
+        .gauge { position:relative; width:180px; height:100px; margin:20px auto; }
+        .gauge svg { width:100%; height:100%; }
+        .gauge-text { position:absolute; top:55%; left:50%; transform:translate(-50%,-50%); text-align:center; }
+        .gauge-value { font-size:28px; font-weight:800; line-height:1; }
+        .gauge-label { font-size:11px; color:var(--text2); margin-top:2px; }
+
+        .print-only { display:none; }
+        @media print {
+            .progress-container, .btn, .print-hidden { display:none !important; }
+            .report-container { padding:0; }
+            .report-section { break-inside:avoid; box-shadow:none; border:1px solid #ddd; background:#fff !important; color:#111 !important; }
+            body { background:#fff !important; color:#111 !important; }
+            .summary-box, .score-card, .insight-item, .action-item { background:#f8f8f8 !important; color:#111 !important; }
+            .print-only { display:block; }
+            .lens-text, .action-text, h1, h2, h3, p, li { color:#111 !important; }
+            .ikigai-circle { background:#fff !important; border-width:3px !important; }
+            .ikigai-love { border-color:#7c3aed !important; color:#7c3aed !important; }
+            .ikigai-good { border-color:#0d9488 !important; color:#0d9488 !important; }
+            .ikigai-need { border-color:#d97706 !important; color:#d97706 !important; }
+            .ikigai-paid { border-color:#059669 !important; color:#059669 !important; }
+            .ikigai-center { background:#fff !important; border-color:#999 !important; color:#666 !important; }
+            .ikigai-circle span { color:inherit !important; }
+            .talent-tag { background:#f0f0f0 !important; border-color:#7c3aed !important; color:#7c3aed !important; }
+            .tag, .ikigai-dim { background:#f8f8f8 !important; color:#111 !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-container hidden" id="progressContainer">
+        <div class="progress-bar">
+            <div class="progress-title">天赋探索</div>
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-count" id="progressCount">0 / 7</div>
+        </div>
+    </div>
+
+    <!-- Welcome -->
+    <div class="welcome" id="welcome">
+        <h1>探索你的<span class="accent-text">天赋密码</span></h1>
+        <p>融合 Paul Graham、Cal Newport、Scott Adams、Ikigai、Gallup、Naval Ravikant 六大流派的自我认知与职业匹配评估工具。约需 8-10 分钟，请找一个安静的时间认真填写。</p>
+        <div class="framework-grid">
+            <div class="framework-card"><div class="icon">🔍</div><h3>痴迷信号</h3><p>Paul Graham 的天赋发现理论</p></div>
+            <div class="framework-card"><div class="icon">💎</div><h3>职业资本</h3><p>Cal Newport 的能力积累框架</p></div>
+            <div class="framework-card"><div class="icon">🧩</div><h3>才能叠加</h3><p>Scott Adams 的组合优势理论</p></div>
+            <div class="framework-card"><div class="icon">🎯</div><h3>交集定位</h3><p>Ikigai 四圈交叉匹配</p></div>
+            <div class="framework-card"><div class="icon">⚡</div><h3>优势放大</h3><p>Gallup + EPOCH 评估</p></div>
+            <div class="framework-card"><div class="icon">🤖</div><h3>AI 时代</h3><p>Naval 的特定知识理论</p></div>
+        </div>
+        <div style="margin-bottom:24px">
+            <button class="btn btn-primary" style="font-size:16px; padding:14px 36px" onclick="startAssessment()">开始评估 →</button>
+        </div>
+        <p class="disclaimer">这是一个自评工具，结果基于您的回答和六大框架的规则引擎分析。它不是心理测评，不能替代专业职业咨询。但它可以帮您理清思路、发现盲点。</p>
+    </div>
+
+    <!-- Step 0: Identity -->
+    <div class="step" id="step0">
+        <div class="step-container">
+            <h2 class="form-label">让我们先认识一下你</h2>
+            <p class="form-subtitle">这些基本信息帮助框架给出更有针对性的分析</p>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">你目前的身份？</label>
+                <div class="option-grid cols-2">
+                    <button class="option-card" data-field="identity.role" data-value="student" onclick="selectOption(this)">
+                        <div class="check"></div><span class="text">学生 / 即将毕业</span>
+                    </button>
+                    <button class="option-card" data-field="identity.role" data-value="working" onclick="selectOption(this)">
+                        <div class="check"></div><span class="text">已工作</span>
+                    </button>
+                    <button class="option-card" data-field="identity.role" data-value="transitioning" onclick="selectOption(this)">
+                        <div class="check"></div><span class="text">正在转型期</span>
+                    </button>
+                    <button class="option-card" data-field="identity.role" data-value="other" onclick="selectOption(this)">
+                        <div class="check"></div><span class="text">其他</span>
+                    </button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">你的行业和专业背景</label>
+                <input type="text" id="industryInput" class="form-input" placeholder="例：10年程序员，计算机专业背景" oninput="updateAnswer('identity','industry',this.value)">
+            </div>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">工作年限</label>
+                <select class="form-select" id="yearsSelect" onchange="updateAnswer('identity','years',this.value)">
+                    <option value="">请选择</option>
+                    <option value="none">无</option>
+                    <option value="0-1">0-1 年</option>
+                    <option value="2-5">2-5 年</option>
+                    <option value="6-10">6-10 年</option>
+                    <option value="11-15">11-15 年</option>
+                    <option value="16+">16 年以上</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">你目前最大的困惑是什么？</label>
+                <textarea class="form-textarea" placeholder="例：不知道自己擅长什么，担心被AI替代" oninput="updateAnswer('identity','concern',this.value)"></textarea>
+            </div>
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="showWelcome()">← 返回</button>
+                <button class="btn btn-primary" onclick="nextStep()">下一步 →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 1: 痴迷信号 -->
+    <div class="step" id="step1">
+        <div class="step-container">
+            <h2 class="form-label">🔍 痴迷信号扫描</h2>
+            <p class="form-subtitle">Paul Graham 说：你的天赋藏在那些「对你来说是玩、对别人来说是苦」的事情里。</p>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">做什么事让你最容易忘记时间？<span style="color:var(--text3)">（可以多选）</span></label>
+                <div class="option-grid cols-2">
+                    <button class="option-card" data-field="obsession.flow" data-value="discuss" onclick="toggleMulti(this)"><div class="check"></div><span class="text">讨论方案、辩论</span></button>
+                    <button class="option-card" data-field="obsession.flow" data-value="research" onclick="toggleMulti(this)"><div class="check"></div><span class="text">深入研究某个问题</span></button>
+                    <button class="option-card" data-field="obsession.flow" data-value="create" onclick="toggleMulti(this)"><div class="check"></div><span class="text">创造新东西</span></button>
+                    <button class="option-card" data-field="obsession.flow" data-value="help" onclick="toggleMulti(this)"><div class="check"></div><span class="text">帮人解决问题</span></button>
+                    <button class="option-card" data-field="obsession.flow" data-value="organize" onclick="toggleMulti(this)"><div class="check"></div><span class="text">整理混乱的信息</span></button>
+                    <button class="option-card" data-field="obsession.flow" data-value="teach" onclick="toggleMulti(this)"><div class="check"></div><span class="text">教别人、分享知识</span></button>
+                    <button class="option-card" data-field="obsession.flow" data-value="write" onclick="toggleMulti(this)"><div class="check"></div><span class="text">写作、表达</span></button>
+                    <button class="option-card" data-field="obsession.flow" data-value="other" onclick="toggleMulti(this)"><div class="check"></div><span class="text">其他（请补充说明）</span></button>
+                </div>
+                <textarea class="form-textarea" style="margin-top:8px" placeholder="补充说明你容易忘记时间的事情…" oninput="updateAnswer('obsession','flowText',this.value)"></textarea>
+            </div>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">如果有一个月带薪假期，不需要做任何事，你最可能自然而然去做什么？</label>
+                <textarea class="form-textarea" placeholder="不用想「应该做什么」，想想你「自然而然」会做什么" oninput="updateAnswer('obsession','freeTime',this.value)"></textarea>
+            </div>
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="prevStep()">← 上一步</button>
+                <button class="btn btn-primary" onclick="nextStep()">下一步 →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 2: 才能叠加 -->
+    <div class="step" id="step2">
+        <div class="step-container">
+            <h2 class="form-label">🧩 才能叠加盘点</h2>
+            <p class="form-subtitle">Scott Adams 说：你不需要在任何一件事上成为顶尖——你需要的是把几件「还不错」的事组合起来。</p>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">列出 3-5 项你「比普通人好一点」的能力 <span style="color:var(--text3)">（输入后按回车添加）</span></label>
+                <div class="tag-input-container" onclick="document.getElementById('tagInput').focus()">
+                    <div id="talentTags" style="display:contents"></div>
+                    <input type="text" id="tagInput" class="tag-input" placeholder="例：写作、数据分析、沟通协调…" onkeydown="handleTagInput(event)">
+                </div>
+                <p style="font-size:12px; color:var(--text3); margin-top:4px">至少添加 3 项，回车确认</p>
+            </div>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">同时拥有这些能力的人，在你身边多吗？</label>
+                <div class="option-grid">
+                    <button class="option-card" data-field="talent.comboRarity" data-value="many" onclick="selectOption(this)"><div class="check"></div><span class="text">很多 — 大多数人都有</span></button>
+                    <button class="option-card" data-field="talent.comboRarity" data-value="some" onclick="selectOption(this)"><div class="check"></div><span class="text">有一些 — 不算罕见</span></button>
+                    <button class="option-card" data-field="talent.comboRarity" data-value="few" onclick="selectOption(this)"><div class="check"></div><span class="text">很少 — 比较稀缺</span></button>
+                    <button class="option-card" data-field="talent.comboRarity" data-value="rare" onclick="selectOption(this)"><div class="check"></div><span class="text">几乎没有 — 非常独特</span></button>
+                </div>
+                <textarea class="form-textarea" style="margin-top:12px" placeholder="选填：可以补充说明为什么这个组合独特（例：懂产品又会写作的人不多，加上研究能力就更少了）" oninput="updateAnswer('talent','comboUnique',this.value)"></textarea>
+            </div>
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="prevStep()">← 上一步</button>
+                <button class="btn btn-primary" onclick="nextStep()">下一步 →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 3: 职业资本 -->
+    <div class="step" id="step3">
+        <div class="step-container">
+            <h2 class="form-label">💎 职业资本审计</h2>
+            <p class="form-subtitle">Cal Newport 说：先积累稀缺能力，热爱自然会跟上。你的能力是否已经被市场认可？</p>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">同事 / 朋友最常找你帮什么忙？</label>
+                <textarea class="form-textarea" placeholder="例：写文档、做分析、协调冲突、解决技术问题…" oninput="updateAnswer('capital','helpAsk',this.value)"></textarea>
+            </div>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)" id="recruitedLabel">有没有人主动给你介绍过机会或想挖你？他们看中你什么？</label>
+                <textarea class="form-textarea" id="recruitedInput" placeholder="如果没有，也可以写「没有」" oninput="updateAnswer('capital','recruited',this.value)"></textarea>
+            </div>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">现在的工作 / 学习状态让你感觉：</label>
+                <div class="option-grid">
+                    <button class="option-card" data-field="capital.satisfaction" data-value="upwind" onclick="selectOption(this)"><div class="check"></div><span class="text">越来越有趣，不断学到新东西</span></button>
+                    <button class="option-card" data-field="capital.satisfaction" data-value="neutral" onclick="selectOption(this)"><div class="check"></div><span class="text">还行，不好不坏</span></button>
+                    <button class="option-card" data-field="capital.satisfaction" data-value="downwind" onclick="selectOption(this)"><div class="check"></div><span class="text">越来越无聊，在消耗而非积累</span></button>
+                    <button class="option-card" data-field="capital.satisfaction" data-value="uncertain" onclick="selectOption(this)"><div class="check"></div><span class="text">说不清，环境因素复杂</span></button>
+                </div>
+            </div>
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="prevStep()">← 上一步</button>
+                <button class="btn btn-primary" onclick="nextStep()">下一步 →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 4: Ikigai -->
+    <div class="step" id="step4">
+        <div class="step-container">
+            <h2 class="form-label">🎯 Ikigai 交集定位</h2>
+            <p class="form-subtitle">Ikigai 是「天赋 × 热爱 × 世界需要 × 报酬」的交集。请为以下每个维度评分（1-10）。</p>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">你有热爱的事</label>
+                <p style="font-size:13px; color:var(--text3); margin-bottom:8px">让你忘记时间、想到就兴奋的事</p>
+                <div class="slider-container">
+                    <input type="range" min="1" max="10" value="5" class="slider" oninput="updateSlider(this,'ikigai.love')">
+                    <span class="slider-value" data-slider="ikigai.love">5</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">你有擅长的事</label>
+                <p style="font-size:13px; color:var(--text3); margin-bottom:8px">比大多数人做得好、被认可的能力</p>
+                <div class="slider-container">
+                    <input type="range" min="1" max="10" value="5" class="slider" oninput="updateSlider(this,'ikigai.good')">
+                    <span class="slider-value" data-slider="ikigai.good">5</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">世界需要的事</label>
+                <p style="font-size:13px; color:var(--text3); margin-bottom:8px">你做的事有人愿意买单或受益</p>
+                <div class="slider-container">
+                    <input type="range" min="1" max="10" value="5" class="slider" oninput="updateSlider(this,'ikigai.need')">
+                    <span class="slider-value" data-slider="ikigai.need">5</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">能获得回报的事</label>
+                <p style="font-size:13px; color:var(--text3); margin-bottom:8px">经济回报或精神回报让你满意的程度</p>
+                <div class="slider-container">
+                    <input type="range" min="1" max="10" value="5" class="slider" oninput="updateSlider(this,'ikigai.paid')">
+                    <span class="slider-value" data-slider="ikigai.paid">5</span>
+                </div>
+            </div>
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="prevStep()">← 上一步</button>
+                <button class="btn btn-primary" onclick="nextStep()">下一步 →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 5: EPOCH -->
+    <div class="step" id="step5">
+        <div class="step-container">
+            <h2 class="form-label">⚡ EPOCH 自评</h2>
+            <p class="form-subtitle">EPOCH 是 AI 时代最抗替代的五项能力。诚实自评，1 = 很弱，10 = 很强。</p>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">E — Empathy 同理心</label>
+                <p style="font-size:13px; color:var(--text3); margin-bottom:8px">理解他人感受、读懂言外之意的能力</p>
+                <div class="slider-container">
+                    <input type="range" min="1" max="10" value="5" class="slider" oninput="updateSlider(this,'epoch.E')">
+                    <span class="slider-value" data-slider="epoch.E">5</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">P — Presence 存在感</label>
+                <p style="font-size:13px; color:var(--text3); margin-bottom:8px">在群体中的影响力和个人魅力</p>
+                <div class="slider-container">
+                    <input type="range" min="1" max="10" value="5" class="slider" oninput="updateSlider(this,'epoch.P')">
+                    <span class="slider-value" data-slider="epoch.P">5</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">O — Opinion 判断力</label>
+                <p style="font-size:13px; color:var(--text3); margin-bottom:8px">在信息不完整时做出决策的能力</p>
+                <div class="slider-container">
+                    <input type="range" min="1" max="10" value="5" class="slider" oninput="updateSlider(this,'epoch.O')">
+                    <span class="slider-value" data-slider="epoch.O">5</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">C — Creativity 创造力</label>
+                <p style="font-size:13px; color:var(--text3); margin-bottom:8px">产生新想法、连接不同领域的能力</p>
+                <div class="slider-container">
+                    <input type="range" min="1" max="10" value="5" class="slider" oninput="updateSlider(this,'epoch.C')">
+                    <span class="slider-value" data-slider="epoch.C">5</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">H — Hope 愿景力</label>
+                <p style="font-size:13px; color:var(--text3); margin-bottom:8px">对未来有清晰方向感并保持希望</p>
+                <div class="slider-container">
+                    <input type="range" min="1" max="10" value="5" class="slider" oninput="updateSlider(this,'epoch.H')">
+                    <span class="slider-value" data-slider="epoch.H">5</span>
+                </div>
+            </div>
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="prevStep()">← 上一步</button>
+                <button class="btn btn-primary" onclick="nextStep()">下一步 →</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Step 6: AI Era -->
+    <div class="step" id="step6">
+        <div class="step-container">
+            <h2 class="form-label">🤖 AI 时代定位</h2>
+            <p class="form-subtitle">Naval Ravikant 说：特定知识是通过追求好奇心获得的——你无法通过培训学到它。</p>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">你现在的工作 / 技能，有多少能被 AI 自动化？</label>
+                <div class="option-grid">
+                    <button class="option-card" data-field="ai.replaceable" data-value="high" onclick="selectOption(this)"><div class="check"></div><span class="text">大部分能被替代（>60%）</span></button>
+                    <button class="option-card" data-field="ai.replaceable" data-value="medium" onclick="selectOption(this)"><div class="check"></div><span class="text">部分能被替代（30-60%）</span></button>
+                    <button class="option-card" data-field="ai.replaceable" data-value="low" onclick="selectOption(this)"><div class="check"></div><span class="text">很少能被替代（<30%）</span></button>
+                    <button class="option-card" data-field="ai.replaceable" data-value="uncertain" onclick="selectOption(this)"><div class="check"></div><span class="text">说不准</span></button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">你正在主动学习使用 AI 工具吗？</label>
+                <div class="option-grid">
+                    <button class="option-card" data-field="ai.learning" data-value="active" onclick="selectOption(this)"><div class="check"></div><span class="text">是的，在积极学习和使用</span></button>
+                    <button class="option-card" data-field="ai.learning" data-value="curious" onclick="selectOption(this)"><div class="check"></div><span class="text">有兴趣，还没深入</span></button>
+                    <button class="option-card" data-field="ai.learning" data-value="passive" onclick="selectOption(this)"><div class="check"></div><span class="text">偶尔用用，没系统学</span></button>
+                    <button class="option-card" data-field="ai.learning" data-value="resistant" onclick="selectOption(this)"><div class="check"></div><span class="text">没怎么用 / 有点抗拒</span></button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label style="display:block; margin-bottom:8px; font-size:14px; color:var(--text2)">在 AI 时代，你觉得自己的哪些能力会更有价值？</label>
+                <p style="font-size:13px; color:var(--text3); margin-bottom:8px">可以多选</p>
+                <div class="option-grid cols-2">
+                    <button class="option-card" data-field="ai.strengths" data-value="judgment" onclick="toggleMulti(this)"><div class="check"></div><span class="text">判断力与决策</span></button>
+                    <button class="option-card" data-field="ai.strengths" data-value="empathy" onclick="toggleMulti(this)"><div class="check"></div><span class="text">共情与人际</span></button>
+                    <button class="option-card" data-field="ai.strengths" data-value="creativity" onclick="toggleMulti(this)"><div class="check"></div><span class="text">创意与想象</span></button>
+                    <button class="option-card" data-field="ai.strengths" data-value="strategy" onclick="toggleMulti(this)"><div class="check"></div><span class="text">战略思维</span></button>
+                    <button class="option-card" data-field="ai.strengths" data-value="domain" onclick="toggleMulti(this)"><div class="check"></div><span class="text">深度领域知识</span></button>
+                    <button class="option-card" data-field="ai.strengths" data-value="storytelling" onclick="toggleMulti(this)"><div class="check"></div><span class="text">叙事与表达</span></button>
+                    <button class="option-card" data-field="ai.strengths" data-value="cross" onclick="toggleMulti(this)"><div class="check"></div><span class="text">跨领域整合</span></button>
+                    <button class="option-card" data-field="ai.strengths" data-value="building" onclick="toggleMulti(this)"><div class="check"></div><span class="text">动手建造</span></button>
+                </div>
+            </div>
+            <div class="nav-buttons">
+                <button class="btn btn-secondary" onclick="prevStep()">← 上一步</button>
+                <button class="btn btn-primary" onclick="generateReport()" style="font-size:16px">生成我的天赋报告 ✨</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report -->
+    <div class="step" id="report">
+        <div class="report-container">
+            <div class="report-section print-only">
+                <h1>天赋探索报告</h1>
+                <p id="printDate"></p>
+            </div>
+            <div class="report-section">
+                <h2>📋 你的天赋画像</h2>
+                <div class="summary-box" id="summaryBox"></div>
+                <div class="score-cards" id="scoreCards"></div>
+            </div>
+            <div class="report-section">
+                <h2>⚡ EPOCH 能力雷达</h2>
+                <p style="font-size:14px; color:var(--text2); margin-bottom:16px">AI 时代最抗替代的五项能力评估</p>
+                <div class="epoch-canvas-wrap">
+                    <canvas id="epochCanvas" width="400" height="400"></canvas>
+                </div>
+                <p style="font-size:13px; color:var(--text3); text-align:center; margin-top:12px" id="epochInsight"></p>
+            </div>
+            <div class="report-section">
+                <h2>🎯 Ikigai 四维定位</h2>
+                <div class="ikigai-container">
+                    <div class="ikigai-circle ikigai-love">热爱<br><span id="ikigaiLoveScore" style="font-size:18px">5</span></div>
+                    <div class="ikigai-circle ikigai-good">擅长<br><span id="ikigaiGoodScore" style="font-size:18px">5</span></div>
+                    <div class="ikigai-circle ikigai-need">世界需要<br><span id="ikigaiNeedScore" style="font-size:18px">5</span></div>
+                    <div class="ikigai-circle ikigai-paid">回报<br><span id="ikigaiPaidScore" style="font-size:18px">5</span></div>
+                    <div class="ikigai-center">Ikigai</div>
+                </div>
+                <div class="ikigai-dims" id="ikigaiDims"></div>
+                <p style="font-size:14px; color:var(--text2); margin-top:16px; padding:16px; background:var(--surface2); border-radius:var(--radius-sm)" id="ikigaiGap"></p>
+            </div>
+            <div class="report-section">
+                <h2>🧩 你的才能叠加</h2>
+                <p style="font-size:14px; color:var(--text2); margin-bottom:12px">Scott Adams：你不需要一项顶尖，你需要独特组合</p>
+                <div class="talent-tags" id="talentTagsDisplay"></div>
+                <p style="font-size:14px; color:var(--text2); margin-top:16px" id="talentComboText"></p>
+            </div>
+            <div class="report-section">
+                <h2>🔍 六镜片深度分析</h2>
+                <ul class="insight-list" id="insightList"></ul>
+            </div>
+            <div class="report-section">
+                <h2>🤖 AI 抗替代评分</h2>
+                <div class="gauge">
+                    <svg viewBox="0 0 200 110">
+                        <path d="M 10 100 A 90 90 0 0 1 190 100" fill="none" stroke="var(--surface3)" stroke-width="14" stroke-linecap="round"/>
+                        <path id="gaugeFill" d="M 10 100 A 90 90 0 0 1 190 100" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 283"/>
+                    </svg>
+                    <div class="gauge-text">
+                        <div class="gauge-value" id="gaugeValue">0</div>
+                        <div class="gauge-label">AI 抗替代指数</div>
+                    </div>
+                </div>
+                <p style="font-size:14px; color:var(--text2); text-align:center; margin-top:8px" id="aiVerdict"></p>
+            </div>
+            <div class="report-section">
+                <h2>💡 行动建议</h2>
+                <ul class="action-list" id="actionList"></ul>
+            </div>
+            <div class="report-section">
+                <h2>📌 说明与边界</h2>
+                <p style="font-size:13px; color:var(--text3); line-height:1.8">
+                    此报告基于您的自评回答和六大流派框架的规则引擎分析，不是心理测评，不能替代专业职业咨询。<br>
+                    EPOCH 评分基于自我评估，可能存在自我认知偏差。建议结合实际工作表现和他人反馈校准。<br>
+                    AI 时代预测基于 2023-2026 年研究，AI 领域发展极快，结论可能随时间变化。<br>
+                    本工具是一个起点，真正的价值在于您基于此报告采取的行动。
+                </p>
+                <p style="font-size:12px; color:var(--text3); margin-top:16px; padding-top:16px; border-top:1px solid var(--border)">
+                    框架来源：Paul Graham（paulgraham.com）· Cal Newport（calnewport.com）· Scott Adams · Ikigai · Gallup CliftonStrengths · Naval Ravikant（nav.al）
+                </p>
+            </div>
+            <div style="text-align:center; padding:20px 0; display:flex; gap:12px; justify-content:center" class="print-hidden">
+                <button class="btn btn-secondary" onclick="window.print()">📄 打印 / 保存PDF</button>
+                <button class="btn btn-primary" onclick="resetAssessment()">↻ 重新评估</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const state = {
+            identity: { role:'', industry:'', years:'', concern:'' },
+            obsession: { flow:[], flowText:'', freeTime:'' },
+            talent: { tags:[], comboUnique:'', comboRarity:'' },
+            capital: { helpAsk:'', recruited:'', satisfaction:'' },
+            ikigai: { love:5, good:5, need:5, paid:5 },
+            epoch: { E:5, P:5, O:5, C:5, H:5 },
+            ai: { replaceable:'', learning:'', strengths:[] }
+        };
+        let currentStep = -1;
+
+        function showWelcome(){
+            document.getElementById('welcome').classList.remove('hidden');
+            document.getElementById('progressContainer').classList.add('hidden');
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            currentStep = -1;
+            window.scrollTo(0,0);
+        }
+        function startAssessment(){
+            currentStep = 0;
+            document.getElementById('welcome').classList.add('hidden');
+            document.getElementById('progressContainer').classList.remove('hidden');
+            showStep(0);
+        }
+        function showStep(n){
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            const step = document.getElementById('step' + n);
+            if (step) step.classList.add('active');
+            else document.getElementById('report').classList.add('active');
+            const p = (n+1)/7 * 100;
+            document.getElementById('progressFill').style.width = p + '%';
+            document.getElementById('progressCount').textContent = (n+1) + ' / 7';
+            window.scrollTo(0, 0);
+        }
+        function nextStep(){ if (currentStep < 6) { currentStep++; showStep(currentStep); } }
+        function prevStep(){ if (currentStep > 0) { currentStep--; showStep(currentStep); } }
+        function selectOption(btn){
+            const field = btn.dataset.field, val = btn.dataset.value;
+            const path = field.split('.');
+            if (path.length === 2) state[path[0]][path[1]] = val;
+            btn.parentElement.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+            btn.classList.add('selected');
+            if (field === 'identity.role') onRoleChange(val);
+        }
+        function onRoleChange(role){
+            const industryInput = document.getElementById('industryInput');
+            const recruitedLabel = document.getElementById('recruitedLabel');
+            const recruitedInput = document.getElementById('recruitedInput');
+            if (role === 'student') {
+                industryInput.placeholder = '例：计算机专业，大三在读 / 即将毕业';
+                recruitedLabel.textContent = '有没有老师、学长或同学主动推荐你参与项目、比赛或实习？他们看中你什么？';
+                recruitedInput.placeholder = '如果没有，也可以写「没有」';
+            } else if (role === 'working') {
+                industryInput.placeholder = '例：10年程序员，计算机专业背景';
+                recruitedLabel.textContent = '有没有人主动给你介绍过机会或想挖你？他们看中你什么？';
+                recruitedInput.placeholder = '如果没有，也可以写「没有」';
+            } else if (role === 'transitioning') {
+                industryInput.placeholder = '例：做了3年运营，正在考虑转产品方向';
+                recruitedLabel.textContent = '转型前，有没有人主动给你介绍过机会或想挖你？他们看中你什么？';
+                recruitedInput.placeholder = '如果没有，也可以写「没有」';
+            } else {
+                industryInput.placeholder = '例：10年程序员，计算机专业背景';
+                recruitedLabel.textContent = '有没有人主动给你介绍过机会或想挖你？他们看中你什么？';
+                recruitedInput.placeholder = '如果没有，也可以写「没有」';
+            }
+        }
+        function toggleMulti(btn){
+            const field = btn.dataset.field, val = btn.dataset.value;
+            const path = field.split('.');
+            const arr = state[path[0]][path[1]];
+            const idx = arr.indexOf(val);
+            if (idx >= 0) { arr.splice(idx,1); btn.classList.remove('selected'); }
+            else { arr.push(val); btn.classList.add('selected'); }
+        }
+        function updateAnswer(category, field, val){ state[category][field] = val; }
+        function updateSlider(input, field){
+            const val = parseInt(input.value);
+            const path = field.split('.');
+            state[path[0]][path[1]] = val;
+            const el = document.querySelector('[data-slider="' + field + '"]');
+            if (el) el.textContent = val;
+        }
+        function handleTagInput(e){
+            if (e.key === 'Enter' && e.target.value.trim()){
+                e.preventDefault();
+                const val = e.target.value.trim();
+                if (!state.talent.tags.includes(val) && state.talent.tags.length < 8){
+                    state.talent.tags.push(val);
+                    renderTags();
+                }
+                e.target.value = '';
+            }
+        }
+        function renderTags(){
+            const c = document.getElementById('talentTags');
+            c.innerHTML = state.talent.tags.map(t => '<div class="tag">' + escapeHtml(t) + ' <span class="remove" onclick="removeTag(\'' + t.replace(/'/g,"\\'") + '\')">×</span></div>').join('');
+        }
+        function removeTag(tag){
+            state.talent.tags = state.talent.tags.filter(t => t !== tag);
+            renderTags();
+        }
+        function escapeHtml(s){ return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+        function generateReport(){
+            currentStep = 7;
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            document.getElementById('report').classList.add('active');
+            document.getElementById('progressContainer').classList.add('opacity-0');
+            document.getElementById('progressContainer').style.opacity = '0';
+            document.getElementById('printDate').textContent = '生成日期：' + new Date().toLocaleDateString('zh-CN');
+            const scores = calculateScores();
+            renderSummary(scores);
+            renderScoreCards(scores);
+            renderEpochRadar(state.epoch);
+            renderIkigai(state.ikigai, scores);
+            renderTalents();
+            renderInsights(scores);
+            renderAIResistance(scores);
+            renderActions(scores);
+            window.scrollTo({top:0, behavior:'smooth'});
+        }
+
+        function calculateScores(){
+            const epochTotal = state.epoch.E + state.epoch.P + state.epoch.O + state.epoch.C + state.epoch.H;
+            const ikigaiScore = state.ikigai.love + state.ikigai.good + state.ikigai.need + state.ikigai.paid;
+            const replaceMap = { high:20, medium:50, low:85, uncertain:60 };
+            const learnMap = { active:25, curious:15, passive:5, resistant:0 };
+            const aiReplace = replaceMap[state.ai.replaceable] || 50;
+            const aiLearn = learnMap[state.ai.learning] || 10;
+            let aiScore = Math.round(epochTotal / 50 * 60 + aiReplace / 100 * 25 + aiLearn / 25 * 15);
+            aiScore = Math.min(100, Math.max(0, aiScore));
+            const epochDims = [['同理心',state.epoch.E,'E'],['存在感',state.epoch.P,'P'],['判断力',state.epoch.O,'O'],['创造力',state.epoch.C,'C'],['愿景力',state.epoch.H,'H']];
+            const maxDim = [...epochDims].sort((a,b) => b[1] - a[1])[0];
+            const minDim = [...epochDims].sort((a,b) => a[1] - b[1])[0];
+            const ikigaiGaps = [];
+            if (state.ikigai.love < 6) ikigaiGaps.push({name:'热爱',val:state.ikigai.love});
+            if (state.ikigai.good < 6) ikigaiGaps.push({name:'擅长',val:state.ikigai.good});
+            if (state.ikigai.need < 6) ikigaiGaps.push({name:'世界需要',val:state.ikigai.need});
+            if (state.ikigai.paid < 6) ikigaiGaps.push({name:'回报',val:state.ikigai.paid});
+            const satisfactionMap = { upwind:'good', neutral:'neutral', downwind:'bad', uncertain:'neutral' };
+            const satisfactionSignal = satisfactionMap[state.capital.satisfaction] || 'neutral';
+            const hasRecruited = state.capital.recruited && state.capital.recruited.length > 5 && !state.capital.recruited.includes('没有') && !state.capital.recruited.includes('没');
+            const dominantEpoch = maxDim[0];
+            let matchVerdict = 'exploring';
+            if (satisfactionSignal === 'good' && ikigaiScore >= 28) matchVerdict = 'thriving';
+            else if (satisfactionSignal === 'bad' || ikigaiGaps.length >= 2) matchVerdict = 'transitioning';
+            return { epochTotal, ikigaiScore, aiScore, epochDims, maxDim, minDim, ikigaiGaps, satisfactionSignal, hasRecruited, dominantEpoch, matchVerdict };
+        }
+
+        function renderSummary(scores){
+            const roleText = { student:'学生', working:'职场人士', transitioning:'转型期', other:'探索者' }[state.identity.role] || '探索者';
+            let summary = state.identity.industry
+                ? '你的背景：<strong>' + escapeHtml(state.identity.industry) + '</strong>。'
+                : '你是一位<strong>' + roleText + '</strong>。';
+            if (state.talent.tags.length >= 3) summary += ' 你列出的才能叠加包括 <strong>' + state.talent.tags.slice(0,4).map(escapeHtml).join('、') + '</strong>。';
+            const flowTexts = { discuss:'讨论辩论', research:'深入研究', create:'创造新东西', help:'帮人解决', organize:'整理信息', teach:'教学分享', write:'写作表达', other:'其他' };
+            if (state.obsession.flow.length > 0) {
+                const flowLabels = state.obsession.flow.map(f => {
+                    if (f === 'other' && state.obsession.flowText) return escapeHtml(state.obsession.flowText);
+                    return flowTexts[f];
+                });
+                summary += ' 让你忘记时间的是 <strong>' + flowLabels.join('、') + '</strong>。';
+            }
+            summary += '<br><br>';
+            if (scores.matchVerdict === 'thriving') summary += '✅ <strong>当前状态：顺风航行。</strong>你的职业匹配度较高——擅长、热爱和回报的交集在扩大。继续保持。';
+            else if (scores.matchVerdict === 'transitioning') summary += '⚠️ <strong>当前状态：逆风信号。</strong>你的擅长和热爱可能存在错配，或在消耗而非积累资本。但这也意味着调整的时机到了。';
+            else summary += '🔄 <strong>当前状态：探索期。</strong>你还在发现自己的天赋方向，这完全正常。关键是保持探索的密度和方向感。';
+            summary += '<br><br>';
+            summary += '你最强的 EPOCH 能力是 <strong style="color:var(--accent)">' + scores.maxDim[0] + '</strong>（' + scores.maxDim[1] + '/10），这是你天然的 AI 抗性资产。';
+            if (scores.minDim[1] < 5) summary += ' 你最需要关注的是 <strong style="color:var(--rose)">' + scores.minDim[0] + '</strong>（' + scores.minDim[1] + '/10）——不是弥补短板，而是意识到这个维度需要搭档或工具来补。';
+            document.getElementById('summaryBox').innerHTML = summary;
+        }
+
+        function renderScoreCards(scores){
+            const colorForScore = (s) => s >= 35 ? 'var(--emerald)' : s >= 25 ? 'var(--amber)' : 'var(--rose)';
+            const colorForAI = (s) => s >= 70 ? 'var(--emerald)' : s >= 40 ? 'var(--amber)' : 'var(--rose)';
+            const colorForIki = (s) => s >= 30 ? 'var(--emerald)' : s >= 22 ? 'var(--amber)' : 'var(--rose)';
+            document.getElementById('scoreCards').innerHTML =
+                '<div class="score-card"><div class="score" style="color:' + colorForScore(scores.epochTotal) + '">' + scores.epochTotal + '<span class="max">/50</span></div><div class="label">EPOCH 总分</div></div>' +
+                '<div class="score-card"><div class="score" style="color:' + colorForAI(scores.aiScore) + '">' + scores.aiScore + '<span class="max">/100</span></div><div class="label">AI 抗替代指数</div></div>' +
+                '<div class="score-card"><div class="score" style="color:' + colorForIki(scores.ikigaiScore) + '">' + scores.ikigaiScore + '<span class="max">/40</span></div><div class="label">Ikigai 匹配度</div></div>' +
+                '<div class="score-card"><div class="score" style="color:var(--accent)">' + state.talent.tags.length + '</div><div class="label">才能叠加项</div></div>';
+        }
+
+        function renderEpochRadar(epoch){
+            const canvas = document.getElementById('epochCanvas');
+            const ctx = canvas.getContext('2d');
+            const size = canvas.width, cx = size/2, cy = size/2, r = size * 0.32;
+            const labels = ['E 同理心','P 存在感','O 判断力','C 创造力','H 愿景力'];
+            const values = [epoch.E, epoch.P, epoch.O, epoch.C, epoch.H];
+            const n = 5;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = size * dpr; canvas.height = size * dpr;
+            canvas.style.width = size + 'px'; canvas.style.height = size + 'px';
+            ctx.scale(dpr, dpr);
+            ctx.clearRect(0, 0, size, size);
+            for (let i = 1; i <= 5; i++) {
+                ctx.beginPath();
+                for (let j = 0; j < n; j++) {
+                    const a = -Math.PI/2 + j * 2*Math.PI/n;
+                    const x = cx + Math.cos(a) * r * i/5, y = cy + Math.sin(a) * r * i/5;
+                    j === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+                }
+                ctx.closePath();
+                ctx.strokeStyle = i === 5 ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.06)';
+                ctx.lineWidth = 1; ctx.stroke();
+            }
+            for (let i = 0; i < n; i++) {
+                const a = -Math.PI/2 + i * 2*Math.PI/n;
+                ctx.beginPath(); ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.cos(a)*r, cy + Math.sin(a)*r);
+                ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.stroke();
+            }
+            ctx.beginPath();
+            for (let i = 0; i < n; i++) {
+                const a = -Math.PI/2 + i * 2*Math.PI/n;
+                const v = values[i] / 10;
+                const x = cx + Math.cos(a)*r*v, y = cy + Math.sin(a)*r*v;
+                i === 0 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+            }
+            ctx.closePath();
+            const grad = ctx.createLinearGradient(0, 0, size, size);
+            grad.addColorStop(0, 'rgba(183,148,246,0.3)'); grad.addColorStop(1, 'rgba(94,234,212,0.3)');
+            ctx.fillStyle = grad; ctx.fill();
+            ctx.strokeStyle = '#b794f6'; ctx.lineWidth = 2; ctx.stroke();
+            for (let i = 0; i < n; i++) {
+                const a = -Math.PI/2 + i * 2*Math.PI/n;
+                const v = values[i] / 10;
+                const x = cx + Math.cos(a)*r*v, y = cy + Math.sin(a)*r*v;
+                ctx.beginPath(); ctx.arc(x, y, 5, 0, 2*Math.PI);
+                ctx.fillStyle = '#b794f6'; ctx.fill();
+                ctx.strokeStyle = '#0a0a0e'; ctx.lineWidth = 2; ctx.stroke();
+                const lx = cx + Math.cos(a)*(r+32), ly = cy + Math.sin(a)*(r+32);
+                ctx.fillStyle = '#9a9aa8'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(labels[i] + ' ' + values[i], lx, ly);
+            }
+            const insightEl = document.getElementById('epochInsight');
+            const max = Math.max(...values), min = Math.min(...values);
+            const maxLabel = labels[values.indexOf(max)].split(' ')[0];
+            const minLabel = labels[values.indexOf(min)].split(' ')[0];
+            if (max === min) insightEl.textContent = '你的五项能力较为均衡，这是一个稳健的基座。';
+            else insightEl.textContent = '最强项：' + maxLabel + '（' + max + '/10） · 最需关注：' + minLabel + '（' + min + '/10）。你的优势是方向标，短板是需要搭档或工具来补的区域。';
+        }
+
+        function renderIkigai(iki, scores){
+            document.getElementById('ikigaiLoveScore').textContent = iki.love;
+            document.getElementById('ikigaiGoodScore').textContent = iki.good;
+            document.getElementById('ikigaiNeedScore').textContent = iki.need;
+            document.getElementById('ikigaiPaidScore').textContent = iki.paid;
+            const dims = [['热爱',iki.love,'var(--accent)'],['擅长',iki.good,'var(--teal)'],['世界需要',iki.need,'var(--amber)'],['回报',iki.paid,'var(--emerald)']];
+            document.getElementById('ikigaiDims').innerHTML = dims.map(d => '<div class="ikigai-dim"><div class="dot" style="background:' + d[2] + '"></div>' + d[0] + '<span class="score">' + d[1] + '/10</span></div>').join('');
+            const gapEl = document.getElementById('ikigaiGap');
+            if (scores.ikigaiGaps.length === 0) {
+                gapEl.innerHTML = '✅ 四个维度均≥6分，你的 Ikigai 交集比较健康。继续在「热爱 × 擅长」的交集深化。';
+            } else {
+                const gapNames = scores.ikigaiGaps.map(g => g.name + '（' + g.val + '/10）').join('、');
+                gapEl.innerHTML = '⚠️ 以下维度偏低：<strong>' + gapNames + '</strong>。<br>这不是缺陷，是方向——它告诉你下一步该往哪里发力。' + (state.ikigai.love < 6 ? '<br>「热爱」偏低意味着你可能在做擅长但不热爱的事——这是最常见的职业倦怠模式。' : '') + (state.ikigai.good < 6 ? '<br>「擅长」偏低可能是暂时的——也可能意味着你需要换一个赛道重新积累。' : '') + (state.ikigai.need < 6 ? '<br>「世界需要」偏低意味着你的技能可能不够稀缺——世界不需要的东西不会被买单。' : '') + (state.ikigai.paid < 6 ? '<br>「回报」偏低可能是阶段性的——但长期偏低意味着你的价值没有被合理定价。' : '');
+            }
+        }
+
+        function renderTalents(){
+            const display = document.getElementById('talentTagsDisplay');
+            if (state.talent.tags.length === 0) {
+                display.innerHTML = '<p style="color:var(--text3); font-size:14px">（未填写才能项）</p>';
+            } else {
+                display.innerHTML = state.talent.tags.map(t => '<div class="talent-tag">' + escapeHtml(t) + '</div>').join('');
+            }
+            const comboText = document.getElementById('talentComboText');
+            const rarityTexts = { many:'很多', some:'有一些', few:'很少', rare:'几乎没有' };
+            const rarityDesc = { many:'这意味着你的组合还比较常见，需要寻找更独特的交叉点。', some:'你的组合有一定稀缺性，但还有优化空间。', few:'你的组合比较稀缺，这是你的竞争优势。', rare:'你的组合非常独特，这是极强的护城河。' };
+            let comboHTML = '';
+            if (state.talent.comboRarity) {
+                comboHTML += '同时拥有这些能力的人，你身边<strong>' + rarityTexts[state.talent.comboRarity] + '</strong>。' + rarityDesc[state.talent.comboRarity];
+            }
+            if (state.talent.comboUnique) {
+                comboHTML += (comboHTML ? '<br><br>' : '') + '你的补充：<em style="color:var(--text2)">「' + escapeHtml(state.talent.comboUnique) + '」</em>';
+            }
+            if (state.talent.tags.length >= 3) {
+                comboHTML += (comboHTML ? '<br><br>' : '') + 'Scott Adams 会说：这 ' + state.talent.tags.length + ' 项能力的组合，可能比任何单项能力都更有价值——因为拥有这个组合的人更少。';
+            }
+            comboText.innerHTML = comboHTML;
+        }
+
+        function renderInsights(scores){
+            const items = [];
+            items.push({ icon:'🔍', name:'PG 痴迷信号', text: generatePGInsight(scores) });
+            items.push({ icon:'💎', name:'Newport 职业资本', text: generateNewportInsight(scores) });
+            items.push({ icon:'🧩', name:'Adams 才能叠加', text: generateAdamsInsight(scores) });
+            items.push({ icon:'🎯', name:'Ikigai 交集', text: generateIkigaiInsight(scores) });
+            items.push({ icon:'⚡', name:'Gallup 优势', text: generateGallupInsight(scores) });
+            items.push({ icon:'⛵', name:'Stay Upwind', text: generateUpwindInsight(scores) });
+            document.getElementById('insightList').innerHTML = items.map(i => '<li class="insight-item"><div class="lens-icon">' + i.icon + '</div><div><div class="lens-name">' + i.name + '</div><div class="lens-text">' + i.text + '</div></div></li>').join('');
+        }
+
+        function generatePGInsight(scores){
+            const flowCount = state.obsession.flow.length;
+            const freeTime = state.obsession.freeTime;
+            let text = '';
+            if (flowCount >= 3) text += '你有 ' + flowCount + ' 个清晰的痴迷信号——这很罕见。大多数人很难说出自己真正享受的事。';
+            else if (flowCount >= 1) text += '你识别出了 ' + flowCount + ' 个让你忘记时间的活动。';
+            else text += '你还没有明确识别出让自己忘记时间的活动——这不代表没有，只是还没有注意到。';
+            if (freeTime && freeTime.length > 2) text += ' 你说如果有空闲时间会「' + escapeHtml(freeTime) + '」——这个回答很重要，它可能是你天赋的原始形态。';
+            text += ' Paul Graham 的建议：追踪这些信号，不要因为「不务正业」就忽略它们。你天然好奇的事，可能就是你天赋的方向。';
+            return text;
+        }
+
+        function generateNewportInsight(scores){
+            let text = '';
+            if (scores.satisfactionSignal === 'bad') text += '你感觉「越来越无聊 / 在消耗」——Newport 会说：这不是天赋问题，是<strong>资本错配</strong>问题。你的工作内容可能偏离了积累最高价值资本的方向。';
+            else if (scores.satisfactionSignal === 'good') text += '你感觉「越来越有趣」——这说明你正在<strong>正确地积累职业资本</strong>。继续在这个方向深度投入。';
+            else text += '你对当前状态的感受比较中性——Newport 会建议你问自己：我现在的日常工作，是在积累别人抢不走的稀缺能力，还是在重复执行？';
+            if (scores.hasRecruited) text += ' 你被挖过——这是市场对你资本的认可。别人看中你的特质，往往比你自己更清楚你的价值。';
+            if (state.capital.helpAsk) text += ' 同事最常找你帮的是「' + escapeHtml(state.capital.helpAsk) + '」——这就是你的<strong>已被验证的资本</strong>。';
+            return text;
+        }
+
+        function generateAdamsInsight(scores){
+            const count = state.talent.tags.length;
+            let text = '';
+            if (count >= 3) {
+                text += '你列出了 ' + count + ' 项才能：' + state.talent.tags.map(escapeHtml).join('、') + '。';
+                const rarityInsight = { many:'不过你感觉拥有这些能力的人很多——这意味着你需要寻找更独特的交叉方式，或增加一项差异化能力。', some:'你感觉拥有这些能力的人不算罕见——可以尝试找到更细分的组合角度。', few:'你感觉拥有这些能力的人很少——这个组合本身就是你的竞争优势。', rare:'你感觉几乎没有同时拥有这些能力的人——这是极强的护城河，值得深耕。' };
+                if (state.talent.comboRarity && rarityInsight[state.talent.comboRarity]) text += rarityInsight[state.talent.comboRarity];
+                else text += '单独看每一项可能不特别，但这个组合——在全人群中可能<strong>非常稀缺</strong>。';
+                if (count >= 5) text += ' 你有 5 项以上的才能，Talent Stack 优势明显。关键是找到这些才能之间<strong>最稀缺的组合方式</strong>。';
+            } else {
+                text += '你列出了 ' + count + ' 项才能。Adams 会建议你继续盘点——大多数人有 4-6 项「还不错」的能力，只是没有意识到。';
+            }
+            text += ' AI 时代这个框架更值钱：AI 能替代单一技能，但替代不了独特组合的判断力。';
+            return text;
+        }
+
+        function generateIkigaiInsight(scores){
+            let text = '';
+            if (scores.ikigaiGaps.length === 0) text += '你的四个维度都≥6分，Ikigai 交集比较健康。';
+            else {
+                const gaps = scores.ikigaiGaps.map(g => g.name).join('、');
+                text += '你的 Ikigai 缺口在：<strong>' + gaps + '</strong>。';
+                if (state.ikigai.love < 6 && state.ikigai.good >= 6) text += ' 这是最常见的职业困惑模式——擅长但不热爱。';
+                if (state.ikigai.love >= 6 && state.ikigai.good < 6) text += ' 你热爱但还不够擅长——这是成长期，刻意练习会补上。';
+                if (state.ikigai.paid < 6) text += ' 回报偏低可能意味着你的价值还没有被市场充分定价。';
+            }
+            text += ' Ikigai 不是静态的——它随着你的成长和市场变化而移动。';
+            return text;
+        }
+
+        function generateGallupInsight(scores){
+            let text = '';
+            const sorted = [...scores.epochDims].sort((a,b) => b[1] - a[1]);
+            text += '你的主导优势是 <strong>' + scores.maxDim[0] + '</strong>（' + scores.maxDim[1] + '/10）。';
+            text += ' Gallup 理论的核心：<strong>放大优势，而不是弥补短板</strong>。';
+            if (scores.minDim[1] < 5) text += ' 你的短板是 <strong>' + scores.minDim[0] + '</strong>（' + scores.minDim[1] + '/10）——不需要花大量时间去补，而是找到搭档或工具来覆盖。';
+            else text += ' 你的各项能力比较均衡，没有明显短板。';
+            text += ' 把时间投在让你最强的那项能力变得更不可替代上。';
+            return text;
+        }
+
+        function generateUpwindInsight(scores){
+            let text = '';
+            if (scores.satisfactionSignal === 'bad') text += '「越来越无聊」是 PG 定义的<strong>逆风信号</strong>——你的当前工作可能在收窄你的选项，而不是拓宽。';
+            else if (scores.satisfactionSignal === 'good') text += '你的当前状态是顺风——你在做的工作正在拓宽你的未来选项。';
+            else text += 'PG 的 Stay Upwind 理论：选择那些<strong>给你更多选项</strong>的事，而不是更少选项的事。';
+            text += ' 问自己：我现在做的事，是在增加未来的可能性，还是在减少？';
+            return text;
+        }
+
+        function renderAIResistance(scores){
+            const gaugeValue = document.getElementById('gaugeValue');
+            const gaugeFill = document.getElementById('gaugeFill');
+            const circumference = 283;
+            const filled = scores.aiScore / 100 * circumference;
+            gaugeFill.setAttribute('stroke-dasharray', filled + ' ' + circumference);
+            gaugeValue.textContent = scores.aiScore;
+            const color = scores.aiScore >= 70 ? '#6ee7b7' : scores.aiScore >= 40 ? '#fcd34d' : '#fb7185';
+            gaugeFill.setAttribute('stroke', color);
+            gaugeValue.style.color = color;
+            const verdictEl = document.getElementById('aiVerdict');
+            if (scores.aiScore >= 70) verdictEl.innerHTML = '🟢 <strong>AI 抗性强。</strong>你的核心能力以判断力、共情、创造力为主，AI 短期内无法替代。继续深化这些能力，同时积极用 AI 放大你的产出。';
+            else if (scores.aiScore >= 40) verdictEl.innerHTML = '🟡 <strong>AI 抗性中等。</strong>你有一部分能力是 AI 抗性的，但也有相当比例可被替代。关键策略：把可替代的部分用 AI 工具自动化，把省下的时间投到不可替代的能力上。';
+            else verdictEl.innerHTML = '🔴 <strong>AI 抗性较低。</strong>你的核心能力中有较多可被 AI 替代的部分。但这不是终点——越是可替代，越要尽快用 AI 工具来放大自己，同时系统性地发展 AI 抗性能力（判断力、共情、创造力、愿景力）。';
+        }
+
+        function renderActions(scores){
+            const actions = generateActions(scores);
+            document.getElementById('actionList').innerHTML = actions.map(a => '<li class="action-item"><div class="phase">' + a.phase + '</div><div class="action-text">' + a.text + '</div></li>').join('');
+        }
+
+        function generateActions(scores){
+            const actions = [];
+            actions.push({ phase:'短期<br>1个月内', text:'<strong>审计时间分配</strong>：记录一周时间花在哪——多少在积累资本，多少在重复消耗？' });
+            if (scores.aiScore < 60) actions.push({ phase:'短期<br>1个月内', text:'<strong>用 AI 工具替代重复性工作</strong>：把你能自动化的部分（文档、数据、汇报）交给 AI，省下的时间投到判断密集型任务上。' });
+            if (state.obsession.flow.length > 0) {
+                const flowTexts2 = { discuss:'讨论辩论', research:'深入研究', create:'创造', help:'帮人解决', organize:'整理信息', teach:'教学分享', write:'写作表达', other:'你选择的领域' };
+                const flowLabel2 = state.obsession.flow.map(f => {
+                    if (f === 'other' && state.obsession.flowText) return escapeHtml(state.obsession.flowText);
+                    return flowTexts2[f];
+                });
+                actions.push({ phase:'短期<br>1个月内', text:'<strong>追踪痴迷信号</strong>：你选了「' + flowLabel2.join('、') + '」——每周至少花 2 小时在这些活动上，看它们是否「越做越有趣」。' });
+            }
+            if (state.talent.tags.length >= 3) {
+                actions.push({ phase:'中期<br>3个月', text:'<strong>找到你的 Talent Stack 稀缺组合</strong>：你有 ' + state.talent.tags.length + ' 项才能（' + state.talent.tags.slice(0,3).map(escapeHtml).join('、') + '…）。找出哪 2-3 项的组合最稀缺，主动创造使用这个组合的场景。' });
+            }
+            if (scores.satisfactionSignal === 'bad') actions.push({ phase:'中期<br>3个月', text:'<strong>主动争取判断密度高的工作</strong>：你当前状态在消耗资本。在公司内部找复杂需求分析、跨部门方案设计的机会；如果内部没有，认真考虑外部机会。' });
+            else if (scores.satisfactionSignal === 'good') actions.push({ phase:'中期<br>3个月', text:'<strong>继续深化当前方向</strong>：你的状态是顺风的。继续在当前方向积累深度资本，同时开始输出（写作/分享），把隐性经验变成显性资产。' });
+            actions.push({ phase:'中期<br>3个月', text:'<strong>尝试输出</strong>：用你最强的方式（写作 / 演讲 / 产品）把你的洞察表达出来。输出是最好的自我发现工具——你会发现你真的懂什么、不懂什么。' });
+            if (scores.aiScore >= 70) actions.push({ phase:'长期<br>6-12个月', text:'<strong>定位为「AI 增强者」</strong>：你的核心能力 AI 替代不了。把 AI 作为放大器——用 AI 把你的判断力、创造力放大 10 倍。你的角色是「驾驭 AI 的人」，不是「被 AI 替代的人」。' });
+            else if (scores.aiScore >= 40) actions.push({ phase:'长期<br>6-12个月', text:'<strong>系统性转向 AI 抗性能力</strong>：识别你工作中哪些是「执行型」（可被 AI 替代），哪些是「判断型」（AI 抗性）。逐步把重心从执行型转移到判断型。' });
+            else actions.push({ phase:'长期<br>6-12个月', text:'<strong>紧急发展 AI 抗性能力</strong>：你的当前能力结构 AI 替代风险较高。优先发展判断力、共情、创造力——这些是 AI 时代最稀缺的能力。同时积极学习使用 AI 工具，变成「会用 AI 的人」。' });
+            if (scores.ikigaiGaps.length > 0) actions.push({ phase:'长期<br>6-12个月', text:'<strong>填补 Ikigai 缺口</strong>：你的缺口在「' + scores.ikigaiGaps.map(g => g.name).join('、') + '」。制定一个 6 个月计划，针对性地在缺口维度上投入——不是弥补短板，而是打开新的可能性。' });
+            return actions;
+        }
+
+        function resetAssessment(){
+            Object.assign(state, {
+                identity:{role:'',industry:'',years:'',concern:''},
+                obsession:{flow:[],flowText:'',freeTime:''},
+                talent:{tags:[],comboUnique:'',comboRarity:''},
+                capital:{helpAsk:'',recruited:'',satisfaction:''},
+                ikigai:{love:5,good:5,need:5,paid:5},
+                epoch:{E:5,P:5,O:5,C:5,H:5},
+                ai:{replaceable:'',learning:'',strengths:[]}
+            });
+            document.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+            document.querySelectorAll('.slider').forEach(s => { s.value = 5; });
+            document.querySelectorAll('.slider-value').forEach(s => { s.textContent = '5'; });
+            document.querySelectorAll('.form-textarea, .form-input, .form-select').forEach(el => { el.value = ''; });
+            onRoleChange('');
+            renderTags();
+            currentStep = -1;
+            showWelcome();
+        }
+
+        // ====== 微信/移动端兼容性修复 ======
+        // 微信内置浏览器(iOS WKWebView)有时不触发 button 的 onclick，
+        // 通过 touchend 事件兜底，确保点击在任何浏览器都能生效。
+        (function(){
+            var touchMoved = false;
+            document.addEventListener('touchstart', function(){ touchMoved = false; }, {passive: true});
+            document.addEventListener('touchmove', function(){ touchMoved = true; }, {passive: true});
+
+            function fixClicks(el){
+                if (el._wxFixed) return;
+                el._wxFixed = true;
+                var onclickStr = el.getAttribute('onclick');
+                if (!onclickStr) return;
+                if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return;
+                el.addEventListener('touchend', function(e){
+                    if (touchMoved) return;
+                    if (e.cancelable) e.preventDefault();
+                    try { new Function('event', onclickStr).call(el, e); } catch(err) {}
+                }, false);
+            }
+
+            // 给所有 button 加 type="button"，防止默认 submit 行为
+            document.querySelectorAll('button:not([type])').forEach(function(b){ b.type = 'button'; });
+            // 为所有带 onclick 的元素绑定 touchend 兜底
+            document.querySelectorAll('[onclick]').forEach(fixClicks);
+            // 监听动态添加的元素（如标签删除按钮）
+            if (window.MutationObserver){
+                new MutationObserver(function(mutations){
+                    mutations.forEach(function(m){
+                        m.addedNodes.forEach(function(node){
+                            if (node.nodeType !== 1) return;
+                            if (node.matches && node.matches('[onclick]')) fixClicks(node);
+                            if (node.querySelectorAll) node.querySelectorAll('[onclick]').forEach(fixClicks);
+                        });
+                    });
+                }).observe(document.body, {childList: true, subtree: true});
+            }
+        })();
+
+        showWelcome();
+    </script>
+</body>
+</html>
